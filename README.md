@@ -1,126 +1,81 @@
-# Painel de Gestão e Operações do CPD
+# CPD Analytics — Operações de Recebimento, Ocorrências de Doca & Estabilidade Estatística de SLA
 
-Relatório desenvolvido em **Power BI** para o acompanhamento operacional do **CPD (Centro de
-Processamento / Distribuição)** de uma rede varejista. O painel dá visibilidade ao fluxo de
-recebimento de mercadorias, à conferência de notas fiscais e à produtividade da equipe, apoiando
-a gestão logística na identificação de gargalos e na tomada de decisão operacional.
+Painel operacional desenvolvido em **Power BI** com **foco 100% na operação logística e de CPD (Centro de Processamento de Dados / Recebimento de Doca)** de uma rede varejista. O relatório monitora em profundidade o fluxo físico e fiscal de entrada de cargas, decompondo gargalos de pátio/doca, variabilidade estatística do processo (`CV%`), resolutividade de anomalias e produtividade individual dos conferentes.
 
 ---
 
-## Visão Geral
+## Visão Geral & Posicionamento Operacional
 
-O CPD é o ponto por onde entra toda a mercadoria da rede — e, quando ele trava, o efeito se
-propaga para as lojas e para a venda. Esta solução consolida os registros de recebimento, as notas
-de entrada e os dados operacionais em um modelo único, transformando a operação do centro de
-distribuição em indicadores acompanháveis: volume processado, notas conferidas, tempo de
-recebimento e divergências.
+Enquanto a análise comercial olha para contrato e negociação, o **CPD Analytics foi desenhado para quem toca a operação diária de pátio, portaria, lançamento fiscal e conferência física na doca**.
 
-> **Nota de confidencialidade:** todos os dados exibidos no arquivo `.pbix` são fictícios e
-> anonimizados, criados exclusivamente para demonstração de portfólio.
+Médias simples escondem o caos operacional: um lead time médio pode parecer aceitável enquanto caminhões formam fila pela manhã e conferentes ficam sobrecarregados. Por isso, este painel combina **gestão de ocorrências em tempo operacional** com **controle estatístico de estabilidade por etapa**, separando exatamente onde o tempo é consumido:
+1. **1ª Etapa — Liberação NF-e (CPD Fiscal):** chegada na portaria até validação/lançamento da nota.
+2. **2ª Etapa — Espera no Pátio:** fila pós-liberação fiscal até o encoste na doca.
+3. **3ª Etapa — Conferência de Doca:** descarga física, contagem cega e encerramento.
 
----
-
-## Contexto de Negócio
-
-A eficiência do recebimento determina a disponibilidade de produto na ponta. Atrasos na conferência,
-divergências de quantidade e avarias na entrada geram ruptura de estoque, perdas financeiras e
-retrabalho. Sem medição, esses problemas ficam invisíveis até virarem falta de produto na
-prateleira ou prejuízo no inventário.
-
-O painel torna a operação mensurável: mostra quanto o CPD processa por dia e por turno, quantas
-notas foram conferidas e quantas estão pendentes, o tempo médio entre a chegada do veículo e a
-liberação da mercadoria, e onde estão as divergências. Com isso, a gestão consegue priorizar
-conferência, dimensionar equipe e cobrar SLA com base em dado.
-
-## O Problema que Resolve
-
-- **Falta de visibilidade** do volume e do status de recebimento em tempo próximo do real.
-- **Gargalos ocultos** no fluxo de conferência de notas fiscais.
-- **Divergências e avarias** de entrada não mapeadas, que viram perda no inventário.
-- **Dimensionamento de equipe** feito sem base no volume operacional real.
-
-## Público e Decisões Apoiadas
-
-- **Gestão de logística / CPD:** prioriza conferência e ataca os gargalos de recebimento.
-- **Prevenção de perdas:** identifica divergências e avarias na porta de entrada.
-- **Planejamento operacional:** dimensiona equipe e turnos pelo volume real.
-
-## Impacto e Valor Gerado
-
-Trouxe visibilidade ao gargalo de recebimento (SLA, divergências e volume por turno), permitindo
-priorizar a conferência, reduzir avaria e divergência na entrada e dimensionar a equipe pela demanda
-real da operação — reduzindo ruptura e perda originadas no centro de distribuição.
+> **Nota de confidencialidade:** todos os números, notas fiscais, fornecedores, conferentes, compradores e unidades exibidos nas imagens e no PDF são **100% fictícios e anonimizados**, criados exclusivamente para demonstração de portfólio.
 
 ---
 
-## Arquitetura de Dados e Abordagem Técnica
+## O Problema Operacional que Resolve
 
-### Fontes de dados
-- Registros de **recebimento** (volumes / caixas processados por dia e turno).
-- **Notas fiscais de entrada** (status de conferência).
-- Dados operacionais de **logística** (tempos, divergências, equipes).
+- **Gargalos invisíveis entre CPD Fiscal, Pátio e Doca:** identifica com precisão qual dos 3 estágios está puxando o estouro de SLA e em qual tipo de carga (*Mix* vs. *Volume*).
+- **Processos instáveis mascarados pela média:** mede o **desvio padrão (± oscilação comum)**, a faixa típica de operação e o **Coeficiente de Variação (`CV%`)**, sinalizando automaticamente processos instáveis e de alto risco operacional.
+- **Fila de caminhões e mau dimensionamento de turnos:** cruza volume de entregas e lead time por turno (*1º Manhã*, *2º Almoço*, *3º Tarde*) e dia da semana para balancear escala de equipe e docas.
+- **Falta de rastreabilidade nota a nota:** entrega produtividade por conferente de doca, matriz de risco operacional e tabela de **Auditoria NF-e** completa para conferência e tratativa rápida de recusas e pendências (`Sem XML`, `Seguiu Rota`, `Sem Associação`).
 
-### Transformação (Power Query / M)
-Consolidação dos registros de recebimento e das notas de entrada, padronização de datas e turnos,
-cálculo de tempos entre eventos (chegada, início de conferência, liberação) e classificação de
-divergências. O tratamento é centralizado na camada de consulta para manter o modelo consistente.
+---
 
-### Modelagem dimensional (Star Schema)
-- **Fato Recebimento / Entrada** — grão por nota / volume recebido.
-- **Dimensão Fornecedor** — origem da mercadoria.
-- **Dimensão Equipe / Conferente** — responsável pela conferência.
-- **Dimensão Calendário** — base das análises por dia, turno e período.
+## Arquitetura Analítica & Principais Medidas (DAX)
 
-### Principais medidas (DAX) — lógica implementada
+Modelagem dimensional (*Star Schema*) conectando **Fato Operação de Doca (grão NF-e)**, **Dimensão Conferente/Recebedor**, **Dimensão Fornecedor**, **Dimensão Ocorrência** e **Calendário/Turnos**:
 
 ```DAX
-Volume Processado = SUM( FatoEntrada[Volumes] )
-NFs Conferidas    = CALCULATE( COUNTROWS( FatoEntrada ), FatoEntrada[Status] = "Conferida" )
-NFs Pendentes     = CALCULATE( COUNTROWS( FatoEntrada ), FatoEntrada[Status] = "Pendente" )
-SLA Medio (h)     = AVERAGEX( FatoEntrada, FatoEntrada[HoraLiberacao] - FatoEntrada[HoraChegada] )
-% Divergencia     = DIVIDE( [Entradas com Divergencia], [Total de Entradas] )
+Lead Time Total (min)     = AVERAGE( FatoDoca[MinutosChegadaAteFinal] )
+Desvio Padrao Etapa (min) = STDEV.P( FatoDoca[MinutosEtapa] )
+Coeficiente Variacao CV%  = DIVIDE( [Desvio Padrao Etapa (min)], AVERAGE( FatoDoca[MinutosEtapa] ) )
+Indice de Resolucao %     = DIVIDE( [Divergencias Resolvidas], [Total Divergencias] )
+Taxa de Recusa Doca %     = DIVIDE( [Entregas Recusadas], [Total Entregas] )
+Aderencia Meta SLA %      = DIVIDE( CALCULATE( [Total Entregas], FatoDoca[LeadTimeMin] <= 60 ), [Total Entregas] )
+Score Eficiencia CPD      = ( [Taxa Sucesso %] * 0.50 + [Indice de Resolucao %] * 0.30 + [Aderencia Meta SLA %] * 0.20 ) * 100
 ```
-
-> As fórmulas descrevem a lógica de cálculo do relatório e servem como referência de leitura do modelo.
 
 ---
 
-## Indicadores e Análises (KPIs)
+## Estrutura de Páginas do Painel
 
-- **Volume de Entrada (caixas / volumes):** unidades físicas processadas por dia / turno.
-- **Notas Fiscais Conferidas:** status de recepção de NF-e (conferidas versus pendentes).
-- **SLA de Recebimento:** tempo médio entre a chegada do veículo e a liberação da mercadoria.
-- **Divergências de Entrada:** inconsistências de quantidade ou avarias identificadas na recepção.
+1. **01 · Visão Geral Operacional** — entregas recebidas, taxa de sucesso, divergências abertas na doca, decomposição visual do gargalo de SLA (*Liberação + Pátio + Descarga*), perfil de carga (*Mix vs. Volume*) e status final (*Sucesso, Recusadas e Backlog Pendente*).
+2. **02 · Diagnóstico de Ocorrências & Pareto 80/20** — índice de resolução operacional, taxa de recusa/devolução na doca, curva de Pareto das anomalias, sazonalidade crítica por dia da semana, fornecedores reincidentes e tempo de acionamento/resolução junto ao comercial.
+3. **03 · SLA Operacional, Gargalos & Estabilidade Estatística** — cartões de diagnóstico estatístico para cada uma das 3 etapas (*Tempo Médio, Oscilação Comum ±, Faixa Típica e Nível de Instabilidade CV%*), evolução diária comparativa, SLA por tipo de carga e picos por turno.
+4. **04 · Performance de Equipe, Matriz de Risco & Auditoria NF-e** — produtividade por conferente de doca (*volume descarregado × tempo médio*), Score Composto de Eficiência do CPD (0–100), dispersão de risco e base auditável nota a nota.
 
-## Estrutura de Páginas do Relatório
+---
 
-1. **Visão Operacional** — volume processado, NFs conferidas / pendentes e SLA do dia.
-2. **Produtividade** — desempenho por turno e por equipe.
-3. **Divergências e Avarias** — mapeamento das inconsistências por fornecedor.
+## Apresentação Executiva em PDF
 
-## Como Visualizar
+> 📄 **[Clique aqui para abrir o PDF da Apresentação Executiva (Carrossel LinkedIn)](docs/Dashboard_CPD_Ocorrencias_LinkedIn.pdf)**
 
-O relatório é apresentado pelas imagens da seção **Prints** abaixo, que reproduzem as páginas
-principais do painel. O arquivo-fonte (`.pbix`) não é versionado neste repositório por conter o
-modelo de dados; pode ser disponibilizado sob solicitação para avaliação técnica.
+---
 
-## Estrutura de Arquivos
+## Prints do Relatório por Página
 
-```text
-README.md    -> Documentacao do projeto (contexto de negocio + arquitetura tecnica)
-docs/        -> Prints das paginas do relatorio
-.gitignore   -> Exclui binarios (.pbix) e planilhas de trabalho do versionamento
-```
+### 01. Capa Executiva
+![Capa Executiva](docs/01_Capa_Executiva.png)
 
-## Prints
+### 02. Visão Geral — Operações, Perfil de Carga & Gargalo de SLA
+![Visão Geral Operacional](docs/02_Visao_Geral_Operacional.png)
 
-As imagens abaixo apresentam as páginas principais do relatório — a imagem é o que comunica o
-projeto de forma imediata. Os prints serão adicionados na pasta `docs/`.
+### 03. Diagnóstico de Ocorrências, Pareto 80/20 & Resolutividade
+![Diagnóstico de Ocorrências e Pareto](docs/03_Ocorrencias_Pareto_Resolucao.png)
 
-<!-- Descomente ao adicionar a imagem:
-![Visao operacional do CPD](docs/print-1.png)
--->
+### 04. SLA Operacional em 3 Estágios & Estabilidade Estatística (CV%)
+![SLA e Estabilidade Estatística](docs/04_SLA_Estabilidade_Estatistica.png)
+
+### 05. Produtividade de Conferentes (Equipe Doca), Matriz de Risco & Auditoria NF-e
+![Performance de Equipe e Auditoria](docs/05_Performance_Equipe_Auditoria.png)
+
+---
 
 ## Autor
 
-Vitor Santos — Análise de Dados e Inteligência Comercial (Varejo).
+**José Vitor Santos Pinheiro** — Analytics Engineering & Business Intelligence (Operações & Varejo).
